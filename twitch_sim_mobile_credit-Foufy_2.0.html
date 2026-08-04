@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="fr">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+  <title>
+   Twitch Sim Ultimate V3.1 - Rainbow Edition
+  </title>
+  <style>
+   /* --- CSS STYLE MOBILE --- */
+        :root {
+            --bg-dark: #0e0e10;
+            --bg-light: #18181b;
+            --bg-hover: #26262c;
+            --twitch-purple: #9146FF;
+            --hype-blue: #00dbff;
+            --text-main: #efeff1;
+            --text-muted: #adadb8;
+            --red: #e91916;
+            --gold: #ffd700;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --header-height: 50px;
+            --bottom-nav-height: 60px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html {
+            background-color: #000; /* Fond noir sur PC */
+        }
+
+        body {
+            margin: 0 auto; padding: 0;
+            font-family: var(--font);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh; 
+            max-width: 430px; /* Contrainte de largeur pour format mobile */
+            position: relative; /* Transforme le body en conteneur relatif pour l'absolu */
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 30px rgba(145, 70, 255, 0.15); /* Légère lueur Twitch sur les bords PC */
+        }
+
+        /* Style iPhone sur PC (écrans larges) */
+        @media (min-width: 450px) and (min-height: 750px) {
+            body {
+                height: 90vh;
+                margin-top: 5vh;
+                border-radius: 40px;
+                border: 14px solid #111;
+                box-shadow: 0 25px 60px rgba(0,0,0,0.9);
+            }
+            /* Encoche style iPhone dynamique */
+            body::before {
+                content: '';
+                position: absolute;
+                top: -1px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 120px;
+                height: 30px;
+                background: #111;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+                z-index: 10000;
+            }
+            /* Simulation de la barre d'accueil iOS en bas */
+            body::after {
+                content: '';
+                position: absolute;
+                bottom: 8px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 130px;
+                height: 5px;
+                background: #fff;
+                border-radius: 10px;
+                opacity: 0.3;
+                z-index: 10000;
+                pointer-events: none;
+            }
+        }
+
+        /* TYPOGRAPHY & UTILITAIRES */
+        h1, h2, h3 { margin: 0 0 10px 0; }
+        .btn {
+            background-color: var(--twitch-purple);
+            color: white; border: none; padding: 12px 16px;
+            border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;
+            display: inline-block; text-align: center; transition: 0.1s;
+        }
+        .btn:active { transform: scale(0.96); opacity: 0.9; }
+        .btn-secondary { background-color: #3a3a3d; }
+        .btn-red { background-color: var(--red); }
+        .btn-gold { background: linear-gradient(45deg, #daa520, #ffd700); color: black; }
+        
+        /* NOUVEAUX BOUTONS */
+        .btn-blue { background: linear-gradient(45deg, #00dbff, #0077ff); color: white; border: 1px solid #00dbff; }
+        .btn-vip-red { background: linear-gradient(45deg, #ff0000, #800000); color: white; border: 1px solid #ff4444; box-shadow: 0 0 10px rgba(255, 0, 0, 0.5); }
+
+        /* AJOUT: STYLE RAINBOW (MULTICOLORE) */
+        @keyframes rainbow-bg { 
+            0% { background-position: 0% 50%; } 
+            50% { background-position: 100% 50%; } 
+            100% { background-position: 0% 50%; } 
+        }
+        .btn-rainbow-style {
+            background: linear-gradient(270deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #8b00ff);
+            background-size: 400% 400%;
+            animation: rainbow-bg 3s ease infinite;
+            color: white; border: 2px solid white;
+            text-shadow: 0 0 3px black;
+        }
+
+        /* AJOUT: TEXTE MULTICOLORE ANIMATION */
+        @keyframes rainbow-text {
+            0% { color: #ff0000; }
+            20% { color: #ff7f00; }
+            40% { color: #ffff00; }
+            60% { color: #00ff00; }
+            80% { color: #0000ff; }
+            100% { color: #8b00ff; }
+        }
+
+        .btn-green { background-color: #00f593; color: black; }
+        .btn-full { width: 100%; margin-bottom: 10px; }
+        .hidden { display: none !important; }
+        
+        .live-tag {
+            background-color: var(--red); color: white; padding: 2px 6px;
+            border-radius: 4px; font-size: 10px; font-weight: bold;
+            text-transform: uppercase; display: inline-block;
+        }
+
+        /* LOGIN SCREEN */
+        #auth-screen {
+            position: absolute; top: 0; left: 0; /* Changed from fixed */
+            height: 100%; width: 100%; z-index: 999;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #0e0e10 0%, #26262c 100%);
+        }
+        .auth-box { width: 100%; max-width: 320px; text-align: center; }
+        .auth-box input {
+            width: 100%; padding: 15px; margin: 8px 0;
+            background: #0e0e10; border: 1px solid #3a3a3d;
+            border-radius: 8px; color: white; font-size: 16px;
+        }
+
+        /* HEADER */
+        .mobile-header {
+            height: var(--header-height); background: var(--bg-light);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 15px; border-bottom: 1px solid #000; flex-shrink: 0; z-index: 50;
+        }
+        .header-title { font-weight: 800; color: var(--twitch-purple); font-size: 18px; }
+        .wallet-badge { 
+            background: #2f2f35; padding: 5px 10px; border-radius: 20px; 
+            font-size: 12px; font-weight: bold; color: #00f593; cursor: pointer;
+        }
+
+        /* CONTENT (SCROLL FIX) */
+        .main-content {
+            flex: 1; 
+            overflow-y: auto; 
+            overflow-x: hidden;
+            padding-bottom: 80px;
+            -webkit-overflow-scrolling: touch;
+            position: relative;
+        }
+
+        /* BOTTOM NAV */
+        .bottom-nav {
+            height: var(--bottom-nav-height); background: var(--bg-light);
+            border-top: 1px solid #333; display: flex; justify-content: space-around; 
+            align-items: center; position: absolute; bottom: 0; left: 0; width: 100%; z-index: 50; /* Changed from fixed */
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: var(--text-muted); font-size: 10px; width: 100%; height: 100%;
+        }
+        .nav-item.active { color: var(--twitch-purple); }
+        .nav-icon { font-size: 20px; margin-bottom: 3px; }
+
+        /* SECTIONS & GRID */
+        .section-header {
+            padding: 15px 15px 5px 15px;
+            font-size: 14px; font-weight: bold; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        
+        .mobile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+        
+        .m-stream-card { background: transparent; margin-bottom: 5px; position: relative; cursor: pointer; }
+        .m-preview { width: 100%; aspect-ratio: 16/9; background: #333; border-radius: 6px; position: relative; overflow: hidden; }
+        .m-card-info { display: flex; gap: 8px; margin-top: 8px; }
+        .m-avatar { width: 36px; height: 36px; border-radius: 50%; background: #555; flex-shrink: 0;}
+        .m-name { font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .m-stats-mini { font-size: 11px; color: var(--text-muted); display:flex; gap:5px;}
+        .rank-badge {
+            position: absolute; top: -5px; left: -5px; z-index: 2;
+            background: var(--gold); color: black; font-weight: bold;
+            width: 20px; height: 20px; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-size: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        
+        /* STYLE OFFLINE */
+        .offline-section-bg { background-color: rgba(255, 255, 255, 0.03); margin-top: 10px; padding-bottom: 20px; }
+        .offline-card { opacity: 0.6; transition: 0.2s; }
+        .offline-card .m-preview { filter: grayscale(100%); position: relative;}
+        .offline-card .m-avatar { filter: grayscale(100%); }
+        .offline-card:active { opacity: 1; transform: scale(0.98); }
+        .offline-overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            display:flex; align-items:center; justify-content:center;
+            background: rgba(0,0,0,0.5);
+        }
+
+        /* STREAM OVERLAY */
+        #stream-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; /* Changed from fixed */
+            background: black; z-index: 100; display: flex; flex-direction: column;
+        }
+        .stream-header {
+            height: 40px; display: flex; align-items: center; padding: 0 10px;
+            background: rgba(0,0,0,0.5); position: absolute; top: 0; width: 100%; z-index: 10;
+        }
+        .back-btn { color: white; font-size: 24px; background: none; border: none; padding: 0 10px; cursor: pointer; }
+        
+        .video-container {
+            width: 100%; aspect-ratio: 16/9; background: #111; position: relative;
+            display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+            padding-top: 40px; /* Ajout pour ne pas cacher sous le header */
+        }
+        
+        /* HYPE TRAIN */
+        .hype-container { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: #333; }
+        .hype-bar { height: 100%; background: linear-gradient(90deg, var(--twitch-purple), var(--hype-blue)); width: 0%; transition: width 0.5s ease; }
+        .hype-badge {
+            position: absolute; top: 50px; right: 10px; background: var(--bg-light);
+            border: 1px solid var(--twitch-purple); border-radius: 8px; padding: 5px 10px;
+            font-size: 11px; font-weight: bold; color: var(--twitch-purple); z-index: 5;
+            display: flex; align-items: center; gap: 5px; opacity: 0; transition: opacity 0.5s;
+        }
+        .hype-badge.active { opacity: 1; }
+
+        /* TABS & CHAT */
+        .stream-tabs { display: flex; background: var(--bg-light); border-bottom: 1px solid #333; height: 40px; flex-shrink: 0; }
+        .s-tab { flex: 1; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 13px; color: var(--text-muted); }
+        .s-tab.active { color: var(--twitch-purple); border-bottom: 2px solid var(--twitch-purple); }
+        .stream-body { flex: 1; overflow: hidden; position: relative; background: var(--bg-dark); }
+        
+        .chat-container { height: 100%; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+        .chat-msg .badge { background: #555; padding: 1px 4px; border-radius: 3px; font-size: 10px; margin-right: 4px; }
+        .chat-msg.sub-alert { background: rgba(145, 70, 255, 0.2); padding: 5px; border-left: 3px solid var(--twitch-purple); border-radius: 4px; margin: 5px 0; }
+        
+        /* CHAT INPUT AREA UPDATE */
+        .chat-input-wrapper { padding: 10px; background: var(--bg-light); border-top: 1px solid #333; display: flex; gap: 10px; flex-shrink: 0; align-items: center; }
+        .chat-input-wrapper input { flex: 1; background: #2f2f35; border: none; border-radius: 20px; padding: 8px 15px; color: white; outline: none; }
+
+        /* INFO PANE */
+        .info-pane { padding: 20px; overflow-y: auto; height: 100%; display: none; }
+        .info-pane.active { display: block; }
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        
+        /* VIP STATS */
+        .vip-stats-box {
+            background: linear-gradient(135deg, #1f1f23 0%, #2a2a30 100%);
+            border: 1px solid var(--gold); border-radius: 8px; padding: 15px;
+            margin-bottom: 20px; display: none;
+        }
+        .vip-title { color: var(--gold); font-weight: bold; font-size: 12px; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px; }
+
+        /* PROFILE */
+        .money-maker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .btn-money { height: 60px; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .btn-money span { font-size: 10px; font-weight: normal; opacity: 0.8; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+        .input-group input { width: 100%; padding: 10px; background: #2f2f35; border: 1px solid #444; color: white; border-radius: 6px; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(233, 25, 22, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(233, 25, 22, 0); } 100% { box-shadow: 0 0 0 0 rgba(233, 25, 22, 0); } }
+        .alert-toast {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(145, 70, 255, 0.95); padding: 15px 25px; border-radius: 8px;
+            text-align: center; font-weight: bold; font-size: 18px; z-index: 200; pointer-events: none;
+            width: 80%; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from {transform: translate(-50%, -50%) scale(0.5); opacity:0;} to {transform: translate(-50%, -50%) scale(1); opacity:1;} }
+    .credit { position: absolute; bottom: 10px; right: 10px; font-size: 12px; color: #666; z-index: 1000; } /* Changed from fixed */
+  </style>
+ </head>
+ <body>
+  <div id="auth-screen">
+   <h1 style="color:var(--twitch-purple); font-size: 32px; margin-bottom: 30px;">
+    Twitch
+   </h1>
+   <div class="auth-box">
+    <input id="login-pseudo" placeholder="Pseudo" type="text" value="User123"/>
+    <button class="btn btn-full" onclick="app.login()">
+     Entrer
+    </button>
+   </div>
+  </div>
+  <div class="hidden" id="app-screen" style="display: flex; flex-direction: column; height: 100%;">
+   <div class="mobile-header">
+    <div class="header-title">
+     Parcourir
+    </div>
+    <div class="wallet-badge" onclick="app.switchTab('profile')">
+     💎
+     <span id="wallet-val">
+      0.00
+     </span>
+     €
+    </div>
+   </div>
+   <div class="main-content" id="main-view">
+   </div>
+   <div class="bottom-nav">
+    <div class="nav-item active" id="tab-home" onclick="app.switchTab('home')">
+     <div class="nav-icon">
+      🏠
+     </div>
+     <div>
+      Accueil
+     </div>
+    </div>
+    <div class="nav-item" id="tab-following" onclick="app.switchTab('following')">
+     <div class="nav-icon">
+      💜
+     </div>
+     <div>
+      Suivis
+     </div>
+    </div>
+    <div class="nav-item" id="tab-profile" onclick="app.switchTab('profile')">
+     <div class="nav-icon">
+      👤
+     </div>
+     <div>
+      Profil
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="hidden" id="stream-overlay">
+   <div class="stream-header">
+    <button class="back-btn" onclick="app.closeStream()">
+     ‹
+    </button>
+    <span id="ov-streamer-name" style="font-weight:bold; margin-left:10px; font-size:14px;">
+     Streamer
+    </span>
+   </div>
+   <div class="video-container">
+    <div class="hype-badge" id="hype-badge">
+     🚂 HYPE NIV
+     <span id="hype-lvl">
+      1
+     </span>
+    </div>
+    <div class="hidden alert-toast" id="alert-zone">
+     ALERTE
+    </div>
+    <div class="video-content" id="video-content" style="width:100%; text-align:center;">
+    </div>
+    <div class="hype-container">
+     <div class="hype-bar" id="hype-bar">
+     </div>
+    </div>
+   </div>
+   <div class="stream-tabs">
+    <div class="s-tab active" id="stab-chat" onclick="app.switchStreamTab('chat')">
+     Tchat
+    </div>
+    <div class="s-tab" id="stab-info" onclick="app.switchStreamTab('info')">
+     Dons &amp; Subs
+    </div>
+   </div>
+   <div class="stream-body">
+    <div class="chat-container" id="pane-chat">
+     <div class="chat-messages" id="chat-box">
+     </div>
+     <div class="chat-input-wrapper">
+      <button class="btn btn-gold" id="btn-farm" onclick="app.farmChatMoney()" style="padding:8px 12px; margin-right:5px; font-size:16px;">
+       💸
+      </button>
+      <input id="chat-in" placeholder="Envoyer un message..." type="text"/>
+      <button class="btn" onclick="app.sendChat()" style="padding:8px 12px;">
+       ➤
+      </button>
+     </div>
+    </div>
+    <div class="info-pane" id="pane-info">
+     <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
+      <img id="info-avatar" src="" style="width:60px; height:60px; border-radius:50%;"/>
+      <div>
+       <h2 id="info-name" style="font-size:18px; margin:0;">
+        Nom
+       </h2>
+       <div id="info-viewers" style="color:var(--red); font-weight:bold; font-size:12px;">
+        🔴 LIVE
+       </div>
+      </div>
+     </div>
+     <div class="vip-stats-box" id="vip-stats">
+      <div class="vip-title">
+       👑 Statistique VIP (50+ Subs Offerts)
+      </div>
+      <div style="font-size:13px; color:#ddd;">
+       <div>
+        Total Subs Chaîne:
+        <span id="vip-total-subs" style="color:white; font-weight:bold;">
+         0
+        </span>
+       </div>
+       <div>
+        Tes Dons Totaux:
+        <span id="vip-my-gifts" style="color:white; font-weight:bold;">
+         0
+        </span>
+       </div>
+      </div>
+     </div>
+     <button class="btn btn-full btn-secondary" id="btn-follow" onclick="app.toggleFollowCurrent()">
+      💜 Suivre
+     </button>
+     <div class="hidden" id="force-live-box" style="margin: 20px 0; background: #222; padding: 15px; border-radius: 8px; border: 1px dashed #555;">
+      <h3 style="font-size:14px; color:#adadb8;">
+       Streamer hors ligne 😴
+      </h3>
+      <p style="font-size:12px; color:#888; margin-bottom:10px;">
+       Le streamer dort. Tu peux payer pour le réveiller et lancer un live immédiatement !
+      </p>
+      <button class="btn btn-full btn-green" onclick="app.forceLive()">
+       💸 Forcer le Live (15,00€)
+      </button>
+     </div>
+     <hr style="border-color:#333; margin: 15px 0;"/>
+     <h3>
+      S'abonner
+     </h3>
+     <button class="btn btn-full" onclick="app.donate('self', 2.25)">
+      ⭐ S'abonner (2,25€)
+     </button>
+     <h3 style="margin-top:15px;">
+      Offrir des Subs (Communauté)
+     </h3>
+     <div class="sub-grid">
+      <button class="btn btn-secondary" onclick="app.donate('gift', 4.25, 1)">
+       🎁 1 Sub
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        4,25€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('gift', 25.75, 5)">
+       🎁 5 Subs
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        25,75€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('gift', 50.00, 10)">
+       🎁 10 Subs
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        50,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('gift', 125.00, 25)">
+       🎁 25 Subs
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        125,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('upgrade_blue', 15000, 500)" style="grid-column: span 2; border: 1px solid #00dbff; color: #00dbff;">
+       🎁💎 500 Subs (BOUTON BLEU)
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        15 000,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('upgrade_red', 35000, 1000)" style="grid-column: span 2; border: 1px solid red; color: red;">
+       🎁👑 1000 Subs (BOUTON VIP)
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        35 000,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary btn-rainbow-style" onclick="app.donate('upgrade_rainbow', 250000, 35000)" style="grid-column: span 2;">
+       🎁🌈 35 000 Subs (MULTICOLORE)
+       <br/>
+       <span style="font-size:11px; opacity:0.9; font-weight:800; color:black;">
+        250 000,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('gift', 350.00, 50)" style="grid-column: span 2;">
+       🎁 50 Subs (Train Hype)
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        350,00€
+       </span>
+      </button>
+      <button class="btn btn-secondary" onclick="app.donate('gift', 1250.00, 100)" style="grid-column: span 2; border:1px solid var(--gold); color:var(--gold);">
+       🎁 100 Subs (LÉGENDE)
+       <br/>
+       <span style="font-size:11px; opacity:0.7">
+        1250,00€
+       </span>
+      </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+   // LISTE STREAMERS
+        const names = ["Mentalowskii", "Nico_là", "Idkbutimeila", "Byilhann", "Anyme023", "Ayys", "Michou", "Inoxtag", "Zerator", "Mastu", "sitoowtwitch", "mahdiba", "mickaelplaidecoupable", "aneyaris_", "Helydia", "Fugu_FPS", "KametO", "LewisLeFou", "Ysos_", "MacMilosTV", "AeronProd", "Aminematue", "Deujna", "Koda_313", "Gotaga", "Squeezie", "Domingo", "Etoiles", "Ponce", "Rivenzi", "Ultia", "Maghla", "Jeel", "Baghera"];
+
+        const state = {
+            user: { 
+                name: "User123", 
+                balance: 100.00, 
+                followed: [],
+                giftsPerStreamer: {},
+                clickValue: 0.15, // Valeur par défaut
+                clickSkin: 'btn-gold' // Skin par défaut
+            },
+            streamers: [],
+            activeStreamId: null,
+            chatInterval: null
+        };
+
+        const app = {
+            login: () => {
+                const pseudo = document.getElementById('login-pseudo').value;
+                if(pseudo) state.user.name = pseudo;
+                
+                if(state.streamers.length === 0) {
+                    state.streamers = names.map((n, i) => ({
+                        id: i,
+                        name: n,
+                        isLive: Math.random() > 0.5, // 50% chance live
+                        baseViewers: Math.floor(Math.random() * 20000) + 100,
+                        subs: Math.floor(Math.random() * 50),
+                        hypeLevel: 0,
+                        hypeProgress: 0,
+                        avatar: `https://ui-avatars.com/api/?name=${n}&background=random&color=fff&size=128`
+                    }));
+                }
+
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
+                document.getElementById('app-screen').style.display = 'flex';
+                app.switchTab('home');
+                app.updateWallet();
+            },
+
+            switchTab: (tab) => {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                document.getElementById(`tab-${tab}`).classList.add('active');
+                const view = document.getElementById('main-view');
+                const title = document.querySelector('.header-title');
+                
+                view.scrollTop = 0;
+                view.innerHTML = "";
+
+                if(tab === 'home') { 
+                    title.innerText = "Recommandé"; 
+                    app.renderHome(view); 
+                }
+                else if(tab === 'following') { 
+                    title.innerText = "Suivis"; 
+                    app.renderFollowing(view); 
+                }
+                else if(tab === 'profile') { 
+                    title.innerText = "Profil"; 
+                    app.renderProfile(view); 
+                }
+            },
+
+            getSortedStreamers: () => {
+                return [...state.streamers].sort((a, b) => {
+                    const scoreA = (a.isLive ? a.baseViewers : 0) + (a.subs * 500);
+                    const scoreB = (b.isLive ? b.baseViewers : 0) + (b.subs * 500);
+                    return scoreB - scoreA;
+                });
+            },
+
+            renderHome: (container) => {
+                const sorted = app.getSortedStreamers();
+                const live = sorted.filter(s => s.isLive);
+                const offline = sorted.filter(s => !s.isLive);
+                
+                let html = ``;
+
+                // --- SECTION LIVE ---
+                html += `<div class="section-header"><span style="color:var(--red)">🔴 En direct</span> <span>${live.length}</span></div>`;
+                html += `<div class="mobile-grid">`;
+                
+                if(live.length === 0) html += `<div style="grid-column:span 2; text-align:center; padding:20px; color:#555;">Personne n'est en live.</div>`;
+                
+                live.forEach((s, index) => {
+                    const rank = index + 1;
+                    const displayViewers = s.baseViewers + (s.subs * 2);
+
+                    html += `
+                    <div class="m-stream-card" onclick="app.openStream(${s.id})">
+                        ${rank <= 3 ? `<div class="rank-badge">#${rank}</div>` : ''}
+                        <div class="m-preview">
+                            <span class="live-tag" style="position:absolute; top:8px; left:8px;">LIVE</span>
+                            <div style="position:absolute; bottom:5px; left:8px; font-size:10px; background:rgba(0,0,0,0.6); padding:2px 4px; border-radius:2px;">
+                                ${(displayViewers/1000).toFixed(1)}k vues
+                            </div>
+                        </div>
+                        <div class="m-card-info">
+                            <img src="${s.avatar}" class="m-avatar">
+                            <div style="overflow:hidden;">
+                                <div class="m-name">${s.name}</div>
+                                <div class="m-stats-mini">
+                                    <span>Just Chatting</span> • <span>⭐ ${s.subs}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`; 
+
+                // --- SECTION OFFLINE ---
+                html += `<div class="offline-section-bg">`;
+                html += `<div class="section-header" style="border-top:1px solid #222; margin-top:10px;"><span style="color:var(--text-muted)">💤 Hors Ligne (Réveiller ?)</span> <span>${offline.length}</span></div>`;
+                html += `<div class="mobile-grid">`;
+                
+                offline.forEach(s => {
+                     html += `
+                    <div class="m-stream-card offline-card" onclick="app.openStream(${s.id})">
+                        <div class="m-preview">
+                            <div class="offline-overlay"><span style="font-size:20px;">😴</span></div>
+                        </div>
+                        <div class="m-card-info">
+                            <img src="${s.avatar}" class="m-avatar">
+                            <div style="overflow:hidden;">
+                                <div class="m-name">${s.name}</div>
+                                <div class="m-stats-mini">Dormeur...</div>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+
+                html += `</div></div>`;
+
+                container.innerHTML = html;
+            },
+
+            renderFollowing: (container) => {
+                const followed = state.streamers.filter(s => state.user.followed.includes(s.id));
+                if(followed.length === 0) { container.innerHTML = `<div style="text-align:center; padding:50px; color:#666;">Aucun suivi.</div>`; return; }
+                let html = `<div style="padding:10px;">`;
+                followed.forEach(s => {
+                    html += `<div onclick="app.openStream(${s.id})" style="display:flex; align-items:center; padding:10px; border-bottom:1px solid #222;">
+                        <img src="${s.avatar}" style="width:50px; height:50px; border-radius:50%; margin-right:15px; filter:${s.isLive ? 'none' : 'grayscale(100%)'}">
+                        <div>
+                            <div style="font-weight:bold; font-size:16px;">${s.name}</div>
+                            <div style="font-size:13px; color:${s.isLive ? 'var(--red)' : '#666'}">${s.isLive ? '🔴 En direct' : 'Hors ligne'}</div>
+                        </div>
+                    </div>`;
+                });
+                container.innerHTML = html + `</div>`;
+            },
+
+            renderProfile: (container) => {
+                container.innerHTML = `
+                <div style="padding:20px;">
+                    <div style="text-align:center; margin-bottom:20px;">
+                        <div style="width:80px; height:80px; background:#9146FF; color:white; font-size:32px; display:flex; align-items:center; justify-content:center; border-radius:50%; margin:0 auto 15px auto;">
+                            ${state.user.name.charAt(0).toUpperCase()}
+                        </div>
+                        <h2 id="profile-name-disp">${state.user.name}</h2>
+                        <p style="color:#00f593; font-size:28px; font-weight:bold; margin:5px 0;">${state.user.balance.toFixed(2)} €</p>
+                    </div>
+
+                    <h3 style="font-size:14px; color:var(--text-muted); text-transform:uppercase;">Gagner de l'argent</h3>
+                    <div class="money-maker-grid">
+                        <button class="btn btn-secondary btn-money" onclick="app.earn(0.05)">+ 0,05 €<span>(Clic)</span></button>
+                        <button class="btn btn-secondary btn-money" onclick="app.earn(2.25)">+ 2,25 €<span>(Standard)</span></button>
+                        <button class="btn btn-full btn-money" style="grid-column: span 2; background: linear-gradient(90deg, #9146FF, #00dbff);" onclick="app.earn(5.75)">+ 5,75 €<span>(PRO BOOST)</span></button>
+                    </div>
+
+                    <hr style="border-color:#333; margin: 30px 0;">
+
+                    <h3 style="font-size:14px; color:var(--text-muted); text-transform:uppercase;">Paramètres</h3>
+                    <div class="input-group">
+                        <label>Changer de pseudo Twitch</label>
+                        <input type="text" id="new-name-in" placeholder="Nouveau pseudo">
+                    </div>
+                    <button class="btn btn-secondary btn-full" onclick="app.changeName()">Sauvegarder Nom</button>
+                    <button class="btn btn-red btn-full" style="margin-top:20px;" onclick="app.deleteAccount()">⚠️ Supprimer mon compte</button>
+                </div>`;
+            },
+
+            earn: (amount) => {
+                state.user.balance += amount;
+                app.updateWallet();
+                if(document.getElementById('tab-profile').classList.contains('active')) app.renderProfile(document.getElementById('main-view'));
+            },
+            updateWallet: () => {
+                document.getElementById('wallet-val').innerText = state.user.balance.toFixed(2);
+            },
+            changeName: () => {
+                const newName = document.getElementById('new-name-in').value;
+                if(newName) {
+                    state.user.name = newName;
+                    alert("Nom changé en " + newName);
+                    app.renderProfile(document.getElementById('main-view'));
+                }
+            },
+            deleteAccount: () => {
+                if(confirm("Es-tu sûr de vouloir supprimer ton compte ? Tout sera perdu.")) {
+                    location.reload(); 
+                }
+            },
+
+            openStream: (id) => {
+                state.activeStreamId = id;
+                const s = state.streamers.find(x => x.id === id);
+                
+                document.getElementById('ov-streamer-name').innerText = s.name;
+                document.getElementById('info-name').innerText = s.name;
+                document.getElementById('info-avatar').src = s.avatar;
+                
+                // VIP Check
+                const userGifts = state.user.giftsPerStreamer[id] || 0;
+                const vipBox = document.getElementById('vip-stats');
+                if(userGifts >= 50) {
+                    vipBox.style.display = 'block';
+                    document.getElementById('vip-total-subs').innerText = s.subs;
+                    document.getElementById('vip-my-gifts').innerText = userGifts;
+                } else {
+                    vipBox.style.display = 'none';
+                }
+
+                const vCont = document.getElementById('video-content');
+                const forceBox = document.getElementById('force-live-box');
+                const chatBox = document.getElementById('chat-box');
+
+                if(s.isLive) {
+                    vCont.innerHTML = `<img src="${s.avatar}" style="width:80px; height:80px; border-radius:50%; border:4px solid var(--red); animation: pulse 2s infinite;"><div style="color:var(--red); font-weight:bold; margin-top:10px; font-size:18px;">EN DIRECT</div>`;
+                    document.getElementById('info-viewers').innerHTML = `🔴 ${(s.baseViewers + s.subs*2).toLocaleString()} spectateurs`;
+                    forceBox.classList.add('hidden'); 
+                    chatBox.innerHTML = ""; 
+                    app.startChat();
+                    app.renderHypeTrain(s);
+                } else {
+                    vCont.innerHTML = `<h3 style="color:#666">⚫ HORS LIGNE</h3>`;
+                    document.getElementById('info-viewers').innerText = `Hors ligne`;
+                    document.getElementById('hype-badge').classList.remove('active');
+                    forceBox.classList.remove('hidden'); 
+                    chatBox.innerHTML = `<div style="text-align:center; padding:20px; color:#555;">Le tchat est désactivé quand le stream est éteint.</div>`;
+                    clearInterval(state.chatInterval);
+                }
+                
+                // MISE A JOUR DU BOUTON FARM EN FONCTION DU SKIN
+                app.updateChatButtonSkin();
+
+                app.updateFollowBtn();
+                document.getElementById('stream-overlay').classList.remove('hidden');
+                if(!s.isLive) app.switchStreamTab('info');
+                else app.switchStreamTab('chat');
+            },
+            
+            updateChatButtonSkin: () => {
+                const btn = document.getElementById('btn-farm');
+                if(btn) {
+                    // Reset classes
+                    btn.className = "btn";
+                    // Add current skin
+                    btn.classList.add(state.user.clickSkin);
+                }
+            },
+
+            forceLive: () => {
+                if(state.user.balance >= 15) {
+                    state.user.balance -= 15;
+                    app.updateWallet();
+                    
+                    const s = state.streamers.find(x => x.id === state.activeStreamId);
+                    s.isLive = true;
+                    s.baseViewers = Math.floor(Math.random() * 5000) + 500; 
+                    
+                    app.showToast(`💸 LIVE LANCÉ POUR 15€ !`);
+                    
+                    app.openStream(s.id); 
+                    
+                    app.renderHome(document.getElementById('main-view'));
+                } else {
+                    alert("Pas assez d'argent ! Il faut 15€ pour forcer le live.");
+                }
+            },
+
+            closeStream: () => { 
+                document.getElementById('stream-overlay').classList.add('hidden'); 
+                clearInterval(state.chatInterval); 
+            },
+
+            switchStreamTab: (tab) => {
+                document.querySelectorAll('.s-tab').forEach(t => t.classList.remove('active'));
+                document.getElementById(`stab-${tab}`).classList.add('active');
+                document.getElementById('pane-chat').style.display = tab === 'chat' ? 'flex' : 'none';
+                document.getElementById('pane-info').style.display = tab === 'info' ? 'block' : 'none';
+            },
+
+            // --- FONCTION FARM ARGENT MISE A JOUR ---
+            farmChatMoney: () => {
+                // Utilise la valeur dans le state (0.15 par défaut, 7.25, 35 ou 250 si amélioré)
+                const amount = state.user.clickValue || 0.15; 
+                state.user.balance += amount;
+                app.updateWallet();
+                
+                // Petit feedback dans le tchat
+                const box = document.getElementById('chat-box');
+                const div = document.createElement('div');
+                div.className = "chat-msg";
+                
+                // LOGIQUE COULEURS
+                let color = "gold";
+                let isRainbow = false;
+
+                if(amount >= 7.25) color = "#00dbff"; // Bleu
+                if(amount >= 35) color = "#ff0000"; // Rouge
+                
+                // Si le skin est rainbow, on force l'effet multicolore
+                if(state.user.clickSkin === 'btn-rainbow-style') {
+                    isRainbow = true;
+                }
+
+                div.style.background = `rgba(0,0,0,0.3)`;
+                
+                if(isRainbow) {
+                    // EFFET MULTICOLORE
+                    div.style.borderLeft = `3px solid white`; 
+                    div.innerHTML = `<span style="animation: rainbow-text 0.5s linear infinite; font-weight:bold;">GAIN: </span><span style="animation: rainbow-text 0.5s linear infinite; font-weight:bold;">+${amount.toFixed(2)}€ !</span>`;
+                } else {
+                    // EFFET STANDARD (Or, Bleu, Rouge)
+                    div.style.borderLeft = `2px solid ${color}`;
+                    div.innerHTML = `<span style="color:${color}; font-weight:bold;">GAIN: </span><span>+${amount.toFixed(2)}€ !</span>`;
+                }
+
+                box.appendChild(div);
+                box.scrollTop = box.scrollHeight;
+            },
+
+            // --- FONCTION DONATE MODIFIÉE POUR LES UPGRADES ---
+            donate: (type, cost, subCount = 1) => {
+                if(state.user.balance >= cost) {
+                    state.user.balance -= cost;
+                    app.updateWallet();
+                    
+                    const s = state.streamers.find(x => x.id === state.activeStreamId);
+                    
+                    // Vérification Live sauf pour les upgrades qui restent permanents
+                    if(!s.isLive && type !== 'upgrade_blue' && type !== 'upgrade_red' && type !== 'upgrade_rainbow') {
+                        alert("Impossible de donner des subs quand le stream est hors ligne ! Paye le live d'abord !");
+                        state.user.balance += cost; 
+                        app.updateWallet();
+                        return;
+                    }
+
+                    // LOGIQUE POUR LES UPGRADES
+                    if(type === 'upgrade_blue') {
+                        state.user.clickValue = 7.25;
+                        state.user.clickSkin = 'btn-blue';
+                        app.updateChatButtonSkin();
+                        app.showToast("UPGRADE : BOUTON BLEU ACTIVÉ !");
+                        alert("Félicitations ! Tu gagnes maintenant 7,25€ par clic !");
+                    }
+                    else if(type === 'upgrade_red') {
+                        state.user.clickValue = 35.00;
+                        state.user.clickSkin = 'btn-vip-red';
+                        app.updateChatButtonSkin();
+                        app.showToast("UPGRADE : VIP ROUGE ACTIVÉ !");
+                        alert("INCROYABLE ! Tu es VIP ! Tu gagnes maintenant 35€ par clic !");
+                    }
+                    // AJOUT: LOGIQUE UPGRADE RAINBOW
+                    else if(type === 'upgrade_rainbow') {
+                        state.user.clickValue = 250.00; // Super Boost
+                        state.user.clickSkin = 'btn-rainbow-style';
+                        app.updateChatButtonSkin();
+                        app.showToast("UPGRADE : MODE MULTICOLORE !");
+                        alert("LÉGENDAIRE ! Tu gagnes 250€ par clic et tes messages sont multicolores !");
+                    }
+                    
+                    // On ajoute quand même les subs au compteur du streamer
+                    s.subs += subCount;
+                    if(!state.user.giftsPerStreamer[s.id]) state.user.giftsPerStreamer[s.id] = 0;
+                    state.user.giftsPerStreamer[s.id] += subCount;
+
+                    s.hypeProgress += (subCount * 10);
+                    if(s.hypeProgress >= 100) {
+                        s.hypeLevel++;
+                        s.hypeProgress = 0; 
+                        app.showToast(`TRAIN HYPE NIVEAU ${s.hypeLevel} !`);
+                    }
+
+                    if(type === 'self') app.showToast("Merci pour le SUB !");
+                    else app.showToast(`BOOM ! ${subCount} Subs offerts !`);
+
+                    app.addSystemMessage(state.user.name, subCount);
+                    app.renderHypeTrain(s);
+                    
+                    if(state.user.giftsPerStreamer[s.id] >= 50) {
+                        document.getElementById('vip-stats').style.display = 'block';
+                        document.getElementById('vip-total-subs').innerText = s.subs;
+                        document.getElementById('vip-my-gifts').innerText = state.user.giftsPerStreamer[s.id];
+                    }
+
+                } else {
+                    alert("Fonds insuffisants !");
+                }
+            },
+
+            renderHypeTrain: (streamer) => {
+                const bar = document.getElementById('hype-bar');
+                const badge = document.getElementById('hype-badge');
+                const lvl = document.getElementById('hype-lvl');
+
+                if(streamer.hypeLevel > 0 || streamer.hypeProgress > 0) {
+                    badge.classList.add('active');
+                    lvl.innerText = streamer.hypeLevel > 0 ? streamer.hypeLevel : 1;
+                    bar.style.width = streamer.hypeProgress + "%";
+                } else {
+                    badge.classList.remove('active');
+                    bar.style.width = "0%";
+                }
+            },
+
+            showToast: (msg) => {
+                const el = document.getElementById('alert-zone');
+                el.innerText = msg;
+                el.classList.remove('hidden');
+                setTimeout(() => el.classList.add('hidden'), 3000);
+            },
+
+            startChat: () => {
+                const box = document.getElementById('chat-box');
+                clearInterval(state.chatInterval);
+                const msgs = ["Salut !", "PogChamp", "Lourd le live", "Mdrrr", "Lets gooo", "Yo", "<3", "C'est quoi le jeu ?", "HYPE HYPE", "KEKW", "OMEGALUL", "Tu gères"];
+                state.chatInterval = setInterval(() => {
+                    if(Math.random() > 0.3) return;
+                    const rUser = "Viewer" + Math.floor(Math.random()*900);
+                    const rMsg = msgs[Math.floor(Math.random()*msgs.length)];
+                    const div = document.createElement('div');
+                    div.className = "chat-msg";
+                    div.innerHTML = `<span style="color:#${Math.floor(Math.random()*16777215).toString(16)}; font-weight:bold;">${rUser}: </span><span>${rMsg}</span>`;
+                    box.appendChild(div);
+                    box.scrollTop = box.scrollHeight;
+                }, 800);
+            },
+            
+            sendChat: () => {
+                const inp = document.getElementById('chat-in');
+                if(!inp.value) return;
+
+                const currentS = state.streamers.find(s => s.id === state.activeStreamId);
+
+                // --- DEBUT GLITCH MENTALOW MODIFIÉ ---
+                // Condition : Être sur le live de Squeezie et écrire "Mentalow"
+                if(currentS && currentS.name === "Squeezie" && inp.value.trim() === "Mentalow") {
+                    
+                    // Trouver les streamers par leur nom
+                    const mentalowStreamer = state.streamers.find(s => s.name === "Mentalowskii");
+                    const squeezieStreamer = state.streamers.find(s => s.name === "Squeezie");
+
+                    if(mentalowStreamer && squeezieStreamer) {
+                        // 1. Vérifier si on suit Mentalowskii ET Squeezie
+                        const followsMentalow = state.user.followed.includes(mentalowStreamer.id);
+                        const followsSqueezie = state.user.followed.includes(squeezieStreamer.id);
+
+                        // 2. Vérifier le portefeuille au-dessus de 50 000€
+                        const richEnough = state.user.balance > 50000;
+
+                        // 3. Vérifier qu'on a offert au moins 500 subs à 2 streamers différents
+                        let streamersWith500Subs = 0;
+                        for(const key in state.user.giftsPerStreamer) {
+                            if(state.user.giftsPerStreamer[key] >= 500) {
+                                streamersWith500Subs++;
+                            }
+                        }
+
+                        // VALIDATION
+                        if(followsMentalow && followsSqueezie && richEnough && streamersWith500Subs >= 2) {
+                            state.user.balance += 15000;
+                            app.updateWallet();
+                            app.showToast("🐞 GLITCH MENTALOW : +15 000€ !");
+                            alert("GLITCH ACTIVÉ ! Tu as reçu 15 000€ gratuits !");
+                        }
+                    }
+                }
+                // --- FIN GLITCH ---
+
+                const box = document.getElementById('chat-box');
+                const div = document.createElement('div');
+                div.className = "chat-msg";
+                div.style.background = "#2a2a2a";
+                div.innerHTML = `<span class="badge">TOI</span><span style="color:var(--twitch-purple); font-weight:bold;">${state.user.name}: </span><span>${inp.value}</span>`;
+                box.appendChild(div);
+                inp.value = "";
+                box.scrollTop = box.scrollHeight;
+            },
+
+            addSystemMessage: (user, amount) => {
+                const box = document.getElementById('chat-box');
+                const div = document.createElement('div');
+                div.className = "chat-msg sub-alert";
+                div.innerHTML = `<span style="font-weight:bold;">${user}</span> vient d'offrir <span style="font-weight:bold;">${amount} abonnements</span> à la communauté ! Bob l'éponge x${amount}`;
+                box.appendChild(div);
+                box.scrollTop = box.scrollHeight;
+            },
+
+            toggleFollowCurrent: () => {
+                const id = state.activeStreamId;
+                const idx = state.user.followed.indexOf(id);
+                if(idx > -1) state.user.followed.splice(idx, 1);
+                else state.user.followed.push(id);
+                app.updateFollowBtn();
+            },
+            
+            updateFollowBtn: () => {
+                const btn = document.getElementById('btn-follow');
+                if(state.user.followed.includes(state.activeStreamId)) {
+                    btn.innerText = "💔 Ne plus suivre";
+                    btn.style.background = "#333";
+                } else {
+                    btn.innerText = "💜 Suivre";
+                    btn.style.background = "var(--twitch-purple)";
+                }
+            }
+        };
+  </script>
+  <a class="credit">
+   Crédit HTML : Foufy_2.0
+   <a>
+   </a>
+  </a>
+ </body>
+</html>
